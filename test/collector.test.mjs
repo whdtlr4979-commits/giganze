@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parseList, collect } from '../collector/goe.mjs';
 import * as gwe from '../collector/gwe.mjs';
 import * as gne from '../collector/gne.mjs';
+import { SITES, parseList as parseNtt, collector, boardOf, schoolIn } from '../collector/ntt.mjs';
 import { makeLocator } from '../collector/locate.mjs';
 import { update } from '../collector/run.mjs';
 
@@ -66,10 +67,49 @@ test('경남: 교원·강사 공고만 담는다', async () => {
   await assert.rejects(gne.collect(async () => gnePage.replace('>2<', '>62<'), 0), /62건 중 2건/);
 });
 
+const nttPage = (id) => readFileSync(new URL(`./fixtures/${id}-list.html`, import.meta.url), 'utf8');
+const brief = (i) => [i.org, i.city, i.board, i.posted, i.applyTo];
+test('부산·인천·경북: 목록을 읽는다', () => {
+  const [pen] = parseNtt(nttPage('pen'), SITES.pen).items;
+  assert.deepEqual(brief(pen), ['부산국제고등학교', '', 'B', '2026-12-29', '2027-01-04']);
+  const [ice] = parseNtt(nttPage('ice'), SITES.ice).items;
+  assert.deepEqual([ice.org, ice.board, ice.from], ['인천세원고등학교', 'A', '2027-03-01']);
+  const [gbe] = parseNtt(nttPage('gbe'), SITES.gbe).items;
+  assert.deepEqual(brief(gbe), ['상지미래경영고등학교', '상주', 'A', '2026-12-29', '2027-01-08']); // 원문은 2026/01/08
+});
+test('경북: 작성자 칸의 개인 이름은 저장하지 않는다', () => {
+  const [, item] = parseNtt(nttPage('gbe'), SITES.gbe).items;
+  assert.equal(item.org, '한일여중');
+  assert.doesNotMatch(JSON.stringify(item), /홍길동/);
+});
+test('ntt: 지킴이·정규 채용을 빼고, 빈 화면이면 실패한다', async () => {
+  const items = await collector('pen')(async () => nttPage('pen'), 0, '2026-12-29');
+  assert.equal(items.length, 1);
+  await assert.rejects(collector('pen')(async () => '<html></html>', 0), /읽지 못했습니다/);
+});
+test('ntt: 오래된 쪽이 나오면 멈춘다', async () => {
+  let calls = 0;
+  await collector('gbe')(async () => { calls += 1; return nttPage('gbe').replace('>2<', '>900<'); }, 0, '2027-06-01');
+  assert.equal(calls, 1);
+});
+test('boardOf, schoolIn: 제목으로 직종과 학교를 가린다', () => {
+  assert.equal(boardOf('2027학년도 관교여자중학교(영어) 계약제교원 채용 공고'), 'A');
+  assert.equal(boardOf('[청량중] 특수교사 기간제 채용 공고'), 'A');
+  assert.equal(boardOf('기간제교사 최종 합격자 공고'), undefined);
+  assert.equal(boardOf('교육공무직(조리실무사) 기간제 채용'), undefined);
+  assert.equal(boardOf('사립 중등교사 임용후보자 선정경쟁시험'), undefined);
+  assert.equal(schoolIn('[청량중] 특수교사 기간제 채용'), '청량중');
+  assert.equal(schoolIn('2027학년도 방과후학교 강사(하남중학교)'), '하남중학교');
+  assert.equal(schoolIn('2027학년도 방과후학교 강사 모집'), '');
+  assert.equal(schoolIn('2027학년도 이사벨중.고등학교 계약제교원'), '이사벨중.고등학교');
+  assert.equal(schoolIn('사립 고등학교 기간제교사 채용'), '');
+  assert.equal(schoolIn('이반성초등학교 기간제교사'), '이반성초등학교');
+});
+
 const locate = makeLocator({
   regions: [['경기', '수원시', 37.26, 127.01], ['경기', '화성시', 37.2, 126.83], ['경기', '용인시', 37.2, 127.2], ['서울', '중구', 37.56, 126.99]],
   schools: [['중앙초등학교', 1, 1, '경기', '수원시'], ['중앙초등학교', 2, 2, '경기', '화성시'], ['중앙초등학교', 3, 3, '서울', '중구'],
-    ['신곡초등학교', 4, 4, '경기', '수원시'], ['솔빛초등학교', 5, 5, '경기', '용인시'], ['송산고등학교', 6, 6, '경기', '화성시']],
+    ['한일여자중학교', 7, 7, '경기', '화성시'], ['신곡초등학교', 4, 4, '경기', '수원시'], ['솔빛초등학교', 5, 5, '경기', '용인시'], ['송산고등학교', 6, 6, '경기', '화성시']],
 });
 const at = (r) => r && [r.school, r.city, r.lat, r.approx];
 test('locate: 동명 학교는 시군구로 고른다', () => {
@@ -86,8 +126,14 @@ test('locate: 교육지원청이 올린 공고는 제목의 학교를 찾는다'
   assert.deepEqual(at(locate('경기도용인교육지원청', '경기', '', '2027학년도 용인솔빛초 초1~2 맞춤형 강사')), ['솔빛초등학교', '용인시', 5, false]));
 test('locate: 줄인 학교 이름, 줄인 지역 이름, 괄호를 맞춘다', () => {
   assert.deepEqual(at(locate('송산고', '경기', '화성', '')), ['송산고등학교', '화성시', 6, false]);
+  assert.deepEqual(at(locate('한일여중', '경기', '', '')), ['한일여자중학교', '화성시', 7, false]);
   assert.deepEqual(at(locate('화성 중앙초등학교', '경기', '', '')), ['화성 중앙초등학교', '화성시', 2, false]);
   assert.deepEqual(at(locate('송산고등학교(화성시)', '경기', '', '')), ['송산고등학교', '화성시', 6, false]);
+});
+test('locate: 시도 이름이 붙은 학교, 중·고등학교, 광역시 대략 위치', () => {
+  assert.deepEqual(at(locate('경기송산고등학교', '경기', '', '')), ['경기송산고등학교', '화성시', 6, false]);
+  assert.deepEqual(at(locate('송산중.고등학교', '경기', '', '')), ['송산중.고등학교', '화성시', 6, false]);
+  assert.deepEqual(at(locate('없는중학교', '서울', '', '')), ['없는중학교', '', 37.5663, true]);
 });
 test('locate: 부서 이름으로 올린 공고도 제목의 학교를 찾는다', () =>
   assert.deepEqual(at(locate('교육지원과', '경기', '용인', '2027. 솔빛초 외부강사 모집')), ['솔빛초등학교', '용인시', 5, false]));
