@@ -1,0 +1,16 @@
+name: 접속 시험
+on:
+  push:
+    branches: [claude/modest-turing-hficdk]
+    paths: [.github/workflows/probe.yml]
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          get() { echo "== $1"; curl -sSL -A 'GIGANZE/1.0 (job notice map)' --connect-timeout 20 -m 40 -o out -w '%{http_code} %{size_download} %{time_total}s\n' "$1" || true; }
+          get https://www.jbe.go.kr/robots.txt; head -c 1500 out || true
+          sleep 2
+          get 'https://www.jbe.go.kr/pool/board/list.jbe?boardId=BBS_0000130&menuCd=DOM_000001601002000000&contentsSid=85&cpath=%2Fpool'; grep -c '<tr' out || true
