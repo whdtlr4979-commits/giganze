@@ -1,0 +1,11 @@
+{
+  "name": "giganze",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "collect": "node collector/run.mjs",
+    "start": "python3 -m http.server 8000 -d site"
+  }
+}

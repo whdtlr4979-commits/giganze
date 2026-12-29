@@ -1,0 +1,32 @@
+# GIGANZE
+
+시도교육청에 올라오는 **기간제교사·시간강사 공고**를 지도에서 한눈에 보는 사이트입니다.
+
+## 지금 되는 것
+- 경기도교육청 공고 자동 수집 (하루 4회). 다른 교육청은 화면에 "준비 중"으로 표시됩니다.
+- 지역, 학교급, 과목, 채용 기간, 마감 임박 필터와 내 주변, 관심 공고 저장
+
+## 공개하기 (처음 한 번)
+1. 이 코드를 `main` 브랜치에 합칩니다.
+2. 저장소 **Settings → Pages → Source**를 **GitHub Actions**로 바꿉니다.
+3. **Actions → 공고 수집과 배포 → Run workflow**를 누릅니다.
+
+## 내 컴퓨터에서 보기
+Node 22 이상이 필요합니다.
+
+    npm test          # 테스트
+    npm run collect   # 공고 수집
+    npm start         # http://localhost:8000
+
+## 구조
+- `collector/`: 공고 수집. 교육청 목록은 `sources.mjs`, 교육청별 수집 코드는 `goe.mjs`처럼 한 파일씩 둡니다.
+- `data/schools.json`: 학교 좌표. `scripts/build_schools.py`로 다시 만듭니다.
+- `site/`: 화면. 지도 코드는 `map.js`에만 있습니다.
+
+교육청을 추가하려면 `goe.mjs`의 `collect()`와 같은 모양의 목록을 돌려주는 파일을 만들고 `sources.mjs`에 연결합니다.
+수집 전에 그 사이트의 robots.txt를 확인하세요. 서울(work.sen.go.kr)은 자동 수집을 막고 있어 공공데이터포털 API를 써야 합니다.
+
+## 데이터 출처
+- 공고: 각 교육청 채용 게시판. 연락처는 저장하지 않으며, 지원 전에는 원문을 확인해야 합니다.
+- 학교 위치: [Overture Maps](https://overturemaps.org), © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 (ODbL)
+- 지도: © OpenStreetMap 기여자, [Leaflet](https://leafletjs.com)

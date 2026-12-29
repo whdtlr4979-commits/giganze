@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GIGANZE - 기간제교사·시간강사 공고 지도</title>
+<meta name="description" content="교육청에 올라온 기간제교사·시간강사 공고를 지도에서 한눈에 찾아보세요.">
+<meta name="theme-color" content="#0f5a46">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1><a href="./">GIGANZE</a></h1>
+  <form id="search" role="search">
+    <input id="q" type="search" placeholder="학교, 지역, 과목 검색" aria-label="학교, 지역, 과목 검색" autocomplete="off" enterkeyhint="search">
+  </form>
+  <button id="status" class="plain" type="button">수집 현황</button>
+</header>
+<nav class="chips" aria-label="빠른 필터">
+  <button id="open-filter" class="chip strong" type="button">필터</button>
+  <span id="quick"></span>
+</nav>
+<main>
+  <section id="panel" aria-label="공고 목록">
+    <button id="grip" type="button" aria-label="목록 펼치기 또는 접기"></button>
+    <div class="panel-head">
+      <p id="count" role="status"></p>
+      <select id="sort" aria-label="정렬">
+        <option value="due">마감순</option>
+        <option value="new">최신순</option>
+      </select>
+    </div>
+    <div id="list"></div>
+  </section>
+  <div class="map-wrap">
+    <div id="map" aria-label="공고 지도"></div>
+    <button id="locate" type="button">내 주변</button>
+  </div>
+</main>
+<dialog id="filter" aria-labelledby="filter-title">
+  <form method="dialog">
+    <h2 id="filter-title">필터</h2>
+    <div id="fields"></div>
+    <footer>
+      <button id="reset" class="plain" type="button">초기화</button>
+      <button id="apply" class="primary" value="ok">공고 보기</button>
+    </footer>
+  </form>
+</dialog>
+<dialog id="sources" aria-labelledby="sources-title">
+  <form method="dialog">
+    <h2 id="sources-title">교육청별 수집 현황</h2>
+    <ul id="source-list"></ul>
+    <p class="note">공고는 각 교육청 게시판에서 자동으로 모읍니다. 지원 전에 반드시 원문을 확인하세요.</p>
+    <footer><button class="primary" value="ok">닫기</button></footer>
+  </form>
+</dialog>
+<p id="toast" role="alert" hidden></p>
+<noscript>지도를 보려면 자바스크립트를 켜 주세요.</noscript>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
