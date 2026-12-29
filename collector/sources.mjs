@@ -16,7 +16,7 @@ export const SOURCES = [
   { id: 'gwe', sido: '강원', name: '강원특별자치도교육청', home: 'https://www.gwe.go.kr/main/bbs/list.do?key=bTIzMDcyMTA1ODU2MzM%3D', collect: gwe },
   { id: 'cbe', sido: '충북', name: '충청북도교육청', home: 'https://www.cbe.go.kr/' },
   { id: 'cne', sido: '충남', name: '충청남도교육청', home: 'https://www.cne.go.kr/' },
-  { id: 'jbe', sido: '전북', name: '전북특별자치도교육청', home: 'https://www.jbe.go.kr/' },
+  { id: 'jbe', sido: '전북', name: '전북특별자치도교육청', home: 'https://www.jbe.go.kr/pool/board/list.jbe?boardId=BBS_0000130&menuCd=DOM_000001601002000000&contentsSid=85&cpath=%2Fpool' },
   { id: 'jne', sido: '전남광주', name: '전남광주통합특별시교육청', home: 'https://www.jne.go.kr/' },
   { id: 'gbe', sido: '경북', name: '경상북도교육청', home: 'https://www.gbe.kr/main/na/ntt/selectNttList.do?mi=3626&bbsId=1887', collect: ntt('gbe') },
   { id: 'gne', sido: '경남', name: '경상남도교육청', home: 'https://www.gne.go.kr/works/user/recruitment/BD_recruitmentList.do', collect: gne },
