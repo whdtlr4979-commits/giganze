@@ -1,20 +1,10 @@
 // 경기도교육청 구인정보 (https://www.goe.go.kr/recruit)
+import { text, noContact, dates, number, getHtml, wait } from './html.mjs';
+
 const LIST = 'https://www.goe.go.kr/recruit/ad/func/pb/hnfpPbancList.do';
 const VIEW = 'https://www.goe.go.kr/recruit/ad/func/pb/hnfpPbancInfoView.do?mi=10502&pbancSn=';
 const PAGE_SIZE = 50;
 const BOARDS = ['A', 'B']; // A 기간제/사립교원, B 초중등시간강사
-
-const ENTITIES = { lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', amp: '&' };
-const text = (html = '') => html
-  .replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ')
-  .replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (m, d, h, n) =>
-    d ? String.fromCodePoint(+d) : h ? String.fromCodePoint(parseInt(h, 16)) : ENTITIES[n.toLowerCase()] ?? m)
-  .replace(/\s+/g, ' ').trim();
-const noContact = (s) => s
-  .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, ' ')
-  .replace(/(?<!\d)0\d{1,2}[-.)\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g, ' ')
-  .replace(/\s+/g, ' ').trim();
-const dates = (s) => (s.match(/\d{4}\/\d{2}\/\d{2}/g) ?? []).map((d) => d.replaceAll('/', '-'));
 
 export function parseList(html) {
   const total = html.match(/검색건수\s*<strong[^>]*>\s*([\d,]+)/);
@@ -35,19 +25,11 @@ export function parseList(html) {
       applyFrom, applyTo, from, to,
     });
   }
-  return { total: total ? Number(total[1].replace(/,/g, '')) : null, items };
+  return { total: number(total?.[1]), items };
 }
 
-async function fetchPage(board, page) {
-  const res = await fetch(LIST, {
-    method: 'POST',
-    headers: { 'user-agent': 'GIGANZE/1.0 (job notice map)' },
-    body: new URLSearchParams({ mi: '10502', currPage: page, pageIndex: PAGE_SIZE, srchEcptDl: 'Y', srchOcptCd: board }),
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!res.ok) throw new Error(`경기 게시판 응답 ${res.status}`);
-  return res.text();
-}
+const fetchPage = (board, page) =>
+  getHtml(LIST, { mi: '10502', currPage: page, pageIndex: PAGE_SIZE, srchEcptDl: 'Y', srchOcptCd: board });
 
 export async function collect(getPage = fetchPage, pause = 1000) {
   const all = new Map();
@@ -55,7 +37,7 @@ export async function collect(getPage = fetchPage, pause = 1000) {
     const seen = new Set();
     let total = 0;
     for (let page = 1; page === 1 || (page - 1) * PAGE_SIZE < total; page++) {
-      if (pause) await new Promise((r) => setTimeout(r, pause));
+      if (pause) await wait(pause);
       const list = parseList(await getPage(board, page));
       if (list.total == null) throw new Error('게시판에서 건수를 찾지 못했습니다. 화면 구조가 바뀌었을 수 있습니다.');
       total = list.total;

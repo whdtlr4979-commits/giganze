@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseList, collect } from '../collector/goe.mjs';
+import * as gwe from '../collector/gwe.mjs';
+import * as gne from '../collector/gne.mjs';
 import { makeLocator } from '../collector/locate.mjs';
 import { update } from '../collector/run.mjs';
 
@@ -37,6 +39,33 @@ test('collect: 두 게시판을 모두 읽는다', async () => {
   assert.equal(rows[0].url, 'https://www.goe.go.kr/recruit/ad/func/pb/hnfpPbancInfoView.do?mi=10502&pbancSn=70359');
 });
 
+const gwePage = readFileSync(new URL('./fixtures/gwe-list.html', import.meta.url), 'utf8');
+test('강원: 목록을 읽고 마감일을 해석한다', () => {
+  const { total, items } = gwe.parseList(gwePage);
+  assert.equal(total, 4);
+  assert.deepEqual(items.map((i) => [i.org, i.applyTo, i.dueText]), [
+    ['상지대관령고등학교', '2027-01-04', undefined], ['민족사관고등학교', '2027-01-27', '채용 시 마감'],
+    ['반곡중학교', '2026-12-18', undefined], ['강릉명륜고등학교', '2026-11-13', undefined]]);
+  assert.equal(items[0].title, '2027 상지대관령고등학교 기간제 교원 채용 공고(물리&체육)');
+  assert.equal(items[3].title, '2026학년도 강릉명륜고등학교 전일제 강사 교원<수학> 채용 모집');
+});
+test('강원: 오래된 글이 나오면 멈추고, 빈 화면이면 실패한다', async () => {
+  let calls = 0;
+  const items = await gwe.collect(async () => { calls += 1; return gwePage.replace('>4<', '>900<'); }, 0, '2027-01-10');
+  assert.equal(calls, 5);
+  assert.equal(items.length, 15);
+  await assert.rejects(gwe.collect(async () => '<html></html>', 0), /읽지 못했습니다/);
+});
+const gnePage = readFileSync(new URL('./fixtures/gne-list.html', import.meta.url), 'utf8');
+test('경남: 교원·강사 공고만 담는다', async () => {
+  const { total, items } = gne.parseList(gnePage);
+  assert.equal(total, 2);
+  assert.deepEqual([items[0].city, items[0].org, items[0].board, items[0].applyFrom, items[0].applyTo], ['거제', '연초고', 'A', '2026-12-30', '2027-01-04']);
+  assert.equal(items[1].board, undefined);
+  assert.deepEqual((await gne.collect(async () => gnePage, 0)).map((i) => i.id), [items[0].id]);
+  await assert.rejects(gne.collect(async () => gnePage.replace('>2<', '>62<'), 0), /62건 중 2건/);
+});
+
 const locate = makeLocator({
   regions: [['경기', '수원시', 37.26, 127.01], ['경기', '화성시', 37.2, 126.83], ['경기', '용인시', 37.2, 127.2], ['서울', '중구', 37.56, 126.99]],
   schools: [['중앙초등학교', 1, 1, '경기', '수원시'], ['중앙초등학교', 2, 2, '경기', '화성시'], ['중앙초등학교', 3, 3, '서울', '중구'],
@@ -55,6 +84,13 @@ test('locate: 병설유치원과 지역명이 붙은 이름', () => {
 });
 test('locate: 교육지원청이 올린 공고는 제목의 학교를 찾는다', () =>
   assert.deepEqual(at(locate('경기도용인교육지원청', '경기', '', '2027학년도 용인솔빛초 초1~2 맞춤형 강사')), ['솔빛초등학교', '용인시', 5, false]));
+test('locate: 줄인 학교 이름, 줄인 지역 이름, 괄호를 맞춘다', () => {
+  assert.deepEqual(at(locate('송산고', '경기', '화성', '')), ['송산고등학교', '화성시', 6, false]);
+  assert.deepEqual(at(locate('화성 중앙초등학교', '경기', '', '')), ['화성 중앙초등학교', '화성시', 2, false]);
+  assert.deepEqual(at(locate('송산고등학교(화성시)', '경기', '', '')), ['송산고등학교', '화성시', 6, false]);
+});
+test('locate: 부서 이름으로 올린 공고도 제목의 학교를 찾는다', () =>
+  assert.deepEqual(at(locate('교육지원과', '경기', '용인', '2027. 솔빛초 외부강사 모집')), ['솔빛초등학교', '용인시', 5, false]));
 test('locate: 못 찾으면 시군구 중심에 대략 위치로 둔다', () => {
   assert.deepEqual(at(locate('없는중학교', '경기', '수원시', '')), ['없는중학교', '수원시', 37.26, true]);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { subjectsOf, levelOf, kindOf, outOfScope, dday, termOf, filterJobs, groupJobs, today } from '../site/core.js';
+import { subjectsOf, levelOf, kindOf, outOfScope, parseDue, dday, termOf, filterJobs, groupJobs, today } from '../site/core.js';
 
 test('subjectsOf: 세부 과목을 묶음으로 분류한다', () => {
   assert.deepEqual(subjectsOf('영어(2), 일반사회(1), 윤리(1), 화학(1), 일본어(1), 미술(1), 사서(1), 특수(1)', ''),
@@ -74,4 +74,29 @@ test('groupJobs: 확대 정도에 따라 시도, 시군구, 학교로 묶는다'
   assert.deepEqual(groupJobs(two, 10).map((g) => g.label), ['수원시', '화성시']);
   const near = groupJobs([jobs[0], job({ id: '9', approx: true })], 13);
   assert.deepEqual(near.map((g) => [g.type, g.label]), [['school', '가초등학교'], ['school', '수원시 대략 위치']]);
+});
+
+test('parseDue: 직접 입력한 마감일을 읽는다', () => {
+  const on = (t, posted = '2026-12-10') => parseDue(t, posted);
+  assert.equal(on('2027. 1. 5.'), '2027-01-05');
+  assert.equal(on('2026.12.24(목) 15:00'), '2026-12-24');
+  assert.equal(on('2027-1-6'), '2027-01-06');
+  assert.equal(on('2026년 12월 11일(금) 16시까지'), '2026-12-11');
+  assert.equal(on('20260331', '2026-03-25'), '2026-03-31');
+  assert.equal(on('12월18일'), '2026-12-18');
+  assert.equal(on('1월 4일'), '2027-01-04');
+  assert.equal(on('20267.1.4(월) 12시까지', '2026-12-29'), '2027-01-04');
+  assert.equal(on('2026. 8. 12. 12:00', '2026-08-10'), '2026-08-12');
+  assert.equal(on('채용 시 마감'), '');
+  assert.equal(on('2026.13.40'), '');
+});
+test('kindOf: 기간제 게시판에 섞인 시간강사', () => {
+  assert.equal(kindOf('A', '영어 시간강사 채용 공고', ''), '시간강사');
+  assert.equal(kindOf('A', '기간제교사(한국사) 및 시간강사(물리) 초빙', ''), '기간제교사');
+  assert.equal(kindOf('C', '산학겸임교사 채용', ''), '방과후강사');
+});
+test('filterJobs: 마감일이 정해지지 않은 공고는 마감 임박에 넣지 않는다', () => {
+  const open = [job({ id: '5', applyTo: '2026-12-30', dueText: '채용 시 마감' })];
+  assert.equal(filterJobs(open, {}, '2026-12-29').length, 1);
+  assert.equal(filterJobs(open, { soon: true }, '2026-12-29').length, 0);
 });

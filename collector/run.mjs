@@ -12,13 +12,16 @@ export async function update(sources, previous, locate, now = new Date()) {
   const base = today(now);
   const jobs = [];
   const status = [];
-  for (const { id, sido, name, home, collect } of sources) {
+  // 서로 다른 서버이므로 동시에 읽는다
+  const results = await Promise.allSettled(sources.map(async (s) => s.collect?.()));
+  for (const [i, { id, sido, name, home, collect }] of sources.entries()) {
     const old = previous?.sources.find((s) => s.id === id);
     let rows = [];
     let state = { status: 'soon', updatedAt: null };
     if (collect) {
       try {
-        rows = (await collect()).filter((r) => !outOfScope(r.title, r.field)).map(({ org, board, city, ...r }) => ({
+        if (results[i].status === 'rejected') throw results[i].reason;
+        rows = results[i].value.filter((r) => !outOfScope(r.title, r.field)).map(({ org, board, city, ...r }) => ({
           ...r, id: `${id}-${r.id}`, source: id, sido, ...locate(org, sido, city, r.title),
           kind: kindOf(board, r.title, r.field), subjects: subjectsOf(r.field, r.title),
         })).map((j) => ({ ...j, level: levelOf(j.school) }));

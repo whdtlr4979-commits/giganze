@@ -38,13 +38,15 @@ function toast(message) {
 
 const shortDate = (d) => d ? `${d.slice(2, 4)}.${+d.slice(5, 7)}.${+d.slice(8)}` : '';
 
+const isSoon = (j) => !j.dueText && dday(j.applyTo, today()) <= 3;
+
 function card(j) {
   const left = dday(j.applyTo, today());
   const on = saved.ids.includes(j.id);
   return `<article class="card" data-id="${esc(j.id)}">
     <div class="card-top">
       <button class="school" type="button" data-act="focus"${j.lat == null ? ' disabled' : ''}>${esc(j.school)}</button>
-      <span class="dday${left <= 3 ? ' soon' : ''}">${left === 0 ? 'D-DAY' : `D-${left}`}</span>
+      <span class="dday${isSoon(j) ? ' soon' : ''}">${j.dueText ? '수시' : left === 0 ? 'D-DAY' : `D-${left}`}</span>
       <button class="save" type="button" data-act="save" aria-pressed="${on}" aria-label="관심 공고">${on ? '★' : '☆'}</button>
     </div>
     <p class="where">${esc(j.sido)} ${esc(j.city)} · ${esc(j.kind)}${j.lat == null ? ' · 위치 미확인' : j.approx ? ' · 대략 위치' : ''}</p>
@@ -53,7 +55,7 @@ function card(j) {
       ${j.field ? `<div><dt>과목</dt><dd>${esc(j.field)}</dd></div>` : ''}
       <div><dt>인원</dt><dd>${j.count ? `${j.count}명` : '공고문 참고'}</dd></div>
       ${j.from ? `<div><dt>채용</dt><dd>${shortDate(j.from)} ~ ${shortDate(j.to)}${termOf(j.from, j.to) ? '' : ' (공고문 확인)'}</dd></div>` : ''}
-      <div><dt>접수</dt><dd>${shortDate(j.applyFrom)} ~ ${shortDate(j.applyTo)}</dd></div>
+      <div><dt>접수</dt><dd>${j.dueText ? esc(j.dueText) : `${shortDate(j.applyFrom)} ~ ${shortDate(j.applyTo)}`}</dd></div>
     </dl>
     <a class="origin" href="${esc(j.url)}" target="_blank" rel="noopener">원문 공고 보기</a>
   </article>`;
@@ -67,9 +69,8 @@ function pinText(g) {
 
 function render() {
   const jobs = matched();
-  const now = today();
   const groups = groupJobs(jobs, map.zoom()).map((g) => ({
-    ...g, text: g.approx ? `${g.label} ${g.jobs.length}` : pinText(g), soon: g.jobs.some((j) => dday(j.applyTo, now) <= 3),
+    ...g, text: g.approx ? `${g.label} ${g.jobs.length}` : pinText(g), soon: g.jobs.some(isSoon),
   }));
   if (picked && !groups.some((g) => g.key === picked)) picked = null;
   map.draw(groups, picked);

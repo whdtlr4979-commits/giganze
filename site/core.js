@@ -47,13 +47,33 @@ export function levelOf(school) {
 }
 
 const AFTER_SCHOOL = /방과\s?후|특성화\s?프로그램|맞춤형|돌봄|늘봄|위탁|동아리|외부\s?강사|특기적성|스포츠\s?(클럽|강사)|운영\s?인력/;
-export const outOfScope = (title, field) => /자원봉사|교장\s?(공개|공모|채용)/.test(`${title} ${field}`);
+export const outOfScope = (title, field) => /자원봉사|운동부\s?지도자|교장\s?(공개|공모|채용)/.test(`${title} ${field}`);
+// 게시판 분류: A 기간제, B 강사, C 방과후·특기적성
 export function kindOf(board, title, field) {
-  if (AFTER_SCHOOL.test(`${title} ${field}`)) return '방과후강사';
-  return board === 'A' ? '기간제교사' : '시간강사';
+  if (board === 'C' || AFTER_SCHOOL.test(`${title} ${field}`)) return '방과후강사';
+  // 기간제교사 게시판에도 시간강사 공고가 섞여 있다. 둘 다 뽑는 공고는 기간제교사로 둔다.
+  const hourly = board === 'B' || (/시간\s?강사/.test(title) && !/기간제|계약제/.test(title));
+  return hourly ? '시간강사' : '기간제교사';
 }
 
 const DAY = 86400000;
+const iso = (y, m, d) => {
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : '';
+};
+// 직접 입력한 마감일("2027. 1. 5.", "12월18일", "20260331")을 날짜로 바꾼다. 알 수 없으면 ''.
+export function parseDue(text, posted) {
+  const packed = text.match(/(?<!\d)(20\d\d)(\d\d)(\d\d)(?!\d)/);
+  if (packed) return iso(+packed[1], +packed[2], +packed[3]);
+  const m = text.match(/(?:(?<!\d)(\d{2,5})\s*[-.년/]\s*)?(?<!\d)(\d{1,2})\s*[-.월/]\s*(\d{1,2})(?!\d)/);
+  if (!m) return '';
+  if (/^20\d\d$/.test(m[1] ?? '')) return iso(+m[1], +m[2], +m[3]);
+  // 연도가 없거나 잘못 적혔으면 작성일 이후 가장 가까운 날로 본다
+  const year = +posted.slice(0, 4);
+  const near = iso(year, +m[2], +m[3]);
+  return near && near < posted ? iso(year + 1, +m[2], +m[3]) : near;
+}
+export const addDays = (date, n) => new Date(Date.parse(date) + n * DAY).toISOString().slice(0, 10);
 export const today = (now = new Date()) => new Date(now.getTime() + 9 * 3600000).toISOString().slice(0, 10);
 export const dday = (date, base) => Math.round((Date.parse(date) - Date.parse(base)) / DAY);
 
@@ -70,7 +90,7 @@ export function filterJobs(jobs, f, base) {
   const words = (f.q ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
   return jobs.filter((j) => {
     const left = dday(j.applyTo, base);
-    if (left < 0 || (f.soon && left > 3)) return false;
+    if (left < 0 || (f.soon && (left > 3 || j.dueText))) return false;
     if (f.saved && !f.saved.includes(j.id)) return false;
     if (f.region && f.region !== j.sido && f.region !== `${j.sido} ${j.city}`) return false;
     if (!any(f.kinds, [j.kind]) || !any(f.levels, [j.level]) || !any(f.subjects, j.subjects)) return false;

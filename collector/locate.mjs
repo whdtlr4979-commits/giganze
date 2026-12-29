@@ -24,22 +24,27 @@ export function makeLocator({ schools, regions }) {
   return (org, sido, givenCity, title) => {
     const area = regions.filter((r) => r[0] === sido && r[1]);
     const mentioned = (s) => area.filter((r) => short(r[1]).length > 1 && s.includes(short(r[1])));
-    let city = givenCity;
+    const given = givenCity && area.find((r) => r[1] === givenCity || short(r[1]) === givenCity)?.[1];
+    let city = given || '';
     for (const s of [title, org]) {
       const hit = city ? [] : mentioned(s);
       if (hit.length === 1) city = hit[0][1];
     }
 
+    // '철원 묘장초등학교', '해밀학교(홍천군)', '연초고'를 모두 정식 이름으로 맞춘다
+    org = org.replace(/\(.*?\)|\[.*?\]/g, '').trim().replace(/(?<=[가-힣])([초중고])(?=$|\s?병설)/, (k) => FULL[k]);
     const name = org.replace(/\s/g, '');
-    if (/교육(지원)?청/.test(name)) {
+    if (!/(학교|유치원|분교장?)$/.test(name)) { // 교육지원청이나 부서가 대신 올린 공고
       for (const [, base, kind] of title.matchAll(/([가-힣]{2,}?)(초등학교|중학교|고등학교|초|중|고)(?![가-힣\d])/g)) {
         const hit = find(base + (FULL[kind] ?? kind), sido, city);
         if (hit) return { school: hit.name, city: hit.city, lat: hit.lat, lng: hit.lng, approx: false };
       }
+      const self = find(name, sido, city);
+      if (self) return { school: org, city: self.city, lat: self.lat, lng: self.lng, approx: false };
     } else {
       const parent = name.replace(/병설유치원$/, '');
       // 본문 제목에서 짐작한 지역이 틀릴 수 있으니, 주어진 지역이 없으면 이름만으로도 찾아본다
-      const hit = find(name, sido, city) ?? find(parent, sido, city) ?? (givenCity ? null : find(parent, sido, ''));
+      const hit = find(name, sido, city) ?? find(parent, sido, city) ?? (given ? null : find(parent, sido, ''));
       if (hit) return { school: org, city: hit.city, lat: hit.lat, lng: hit.lng, approx: false };
     }
     const center = area.find((r) => r[1] === city);
