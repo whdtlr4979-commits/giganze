@@ -18,14 +18,14 @@ export async function update(sources, previous, locate, now = new Date()) {
     const old = previous?.sources.find((s) => s.id === id);
     let rows = [];
     let state = { status: 'soon', updatedAt: null };
-    if (collect) {
+    if (collect && results[i].value !== null) {
       try {
         if (results[i].status === 'rejected') throw results[i].reason;
         rows = results[i].value.filter((r) => !outOfScope(r.title, r.field)).map(({ org, board, city, ...r }) => ({
           ...r, id: `${id}-${r.id}`, source: id, sido, ...locate(org, sido, city, r.title),
           kind: kindOf(board, r.title, r.field), subjects: subjectsOf(r.field, r.title),
         })).map((j) => ({ ...j, level: levelOf(j.school) }));
-        state = { status: 'ok', updatedAt: now.toISOString() };
+        state = { status: 'ok', updatedAt: results[i].value.collectedAt ?? now.toISOString() };
       } catch (error) {
         console.log(`::warning title=${name} 수집 실패::${error.message}`);
         rows = previous?.jobs.filter((j) => j.source === id) ?? [];

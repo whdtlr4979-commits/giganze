@@ -5,6 +5,11 @@ import { parseList, collect } from '../collector/goe.mjs';
 import * as gwe from '../collector/gwe.mjs';
 import * as gne from '../collector/gne.mjs';
 import { SITES, parseList as parseNtt, collector, boardOf, schoolIn } from '../collector/ntt.mjs';
+import { collect as jbe, parseList as parseJbe, boardOf as jbeBoard } from '../collector/jbe.mjs';
+import { collectAll, fromPc } from '../collector/pc.mjs';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { makeLocator } from '../collector/locate.mjs';
 import { update } from '../collector/run.mjs';
 
@@ -106,6 +111,38 @@ test('boardOf, schoolIn: 제목으로 직종과 학교를 가린다', () => {
   assert.equal(schoolIn('이반성초등학교 기간제교사'), '이반성초등학교');
 });
 
+test('전북: 목록을 읽는다', () => {
+  const { total, items } = parseJbe(nttPage('jbe'));
+  assert.deepEqual([total, items.length], [39709, 10]);
+  const { org, board, title, applyFrom, applyTo, url } = items[0];
+  assert.deepEqual([org, board, title, applyFrom, applyTo], ['나포중학교', 'A', '체육과 기간제 교사 1명(6개월)', '2026-12-30', '2027-01-02']);
+  assert.match(url, /^https:\/\/www\.jbe\.go\.kr\/board\/view\.jbe\?.*&dataSid=1234040$/);
+  assert.doesNotMatch(url, /&amp;/);
+});
+test('전북: 과목 글로 직종을 가린다', () => {
+  for (const f of ['정보', '국어 2명, 조리 2명', '기간제 교사(담임)']) assert.equal(jbeBoard(f), 'A', f);
+  assert.equal(jbeBoard('음악 시간강사'), 'B');
+  for (const f of ['행정', '교육복지조정자 기간제인력(교육복지)', '조리원', '영양사', '기간제교사 합격자 공고']) assert.equal(jbeBoard(f), undefined, f);
+});
+test('전북: 마감 글을 빼고, 마감된 쪽에서 멈추고, 빈 화면이면 실패한다', async () => {
+  let calls = 0;
+  const page = async () => { calls += 1; return nttPage('jbe'); };
+  assert.equal((await jbe(page, 0, '2027-01-03')).some((i) => i.org === '나포중학교'), false);
+  calls = 0;
+  assert.deepEqual([await jbe(page, 0, '2028-01-01'), calls], [[], 1]);
+  await assert.rejects(jbe(async () => '<html></html>', 0), /읽지 못했습니다/);
+});
+test('PC 수집: 저장한 것을 읽고, 실패하면 직전 파일을 두고, 오래되면 실패로 본다', async () => {
+  const folder = pathToFileURL(`${mkdtempSync(`${tmpdir()}/giganze-`)}/`);
+  const at = new Date('2026-12-29T00:00:00Z');
+  assert.equal(await fromPc('jbe', folder)(at), null);
+  await collectAll({ jbe: async () => [{ id: '1' }] }, folder, at);
+  assert.deepEqual(await collectAll({ jbe: async () => { throw new Error('접속 실패'); } }, folder, new Date()), []);
+  const rows = await fromPc('jbe', folder)(at);
+  assert.deepEqual([rows.length, rows.collectedAt], [1, at.toISOString()]);
+  await assert.rejects(fromPc('jbe', folder)(new Date('2027-01-02T00:00:00Z')), /멈췄습니다/);
+});
+
 const locate = makeLocator({
   regions: [['경기', '수원시', 37.26, 127.01], ['경기', '화성시', 37.2, 126.83], ['경기', '용인시', 37.2, 127.2], ['서울', '중구', 37.56, 126.99]],
   schools: [['중앙초등학교', 1, 1, '경기', '수원시'], ['중앙초등학교', 2, 2, '경기', '화성시'], ['중앙초등학교', 3, 3, '서울', '중구'],
@@ -150,6 +187,11 @@ test('update: 공고를 화면용으로 만들고 연결 전 교육청은 준비
   assert.equal(out.jobs[0].id, 'goe-7');
   assert.deepEqual([out.jobs[0].kind, out.jobs[0].level, out.jobs[0].lat], ['기간제교사', '고등학교', 6]);
   assert.deepEqual(out.sources.map((s) => [s.status, s.count]), [['ok', 1], ['soon', 0]]);
+});
+test('update: PC 수집은 PC가 모은 시각을 쓰고, 올린 적이 없으면 준비 중이다', async () => {
+  const pc = await update(src(async () => Object.assign([raw], { collectedAt: '2026-12-28T00:00:00.000Z' })), null, locate, now);
+  assert.deepEqual([pc.sources[0].status, pc.sources[0].updatedAt], ['ok', '2026-12-28T00:00:00.000Z']);
+  assert.equal((await update(src(async () => null), null, locate, now)).sources[0].status, 'soon');
 });
 test('update: 실패하면 직전 공고와 갱신 시각을 유지한다', async () => {
   const before = await update(src(async () => [raw]), null, locate, now);

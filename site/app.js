@@ -11,6 +11,7 @@ const GROUPS = [
   ['terms', '채용 기간', TERMS],
 ];
 const TERM_TEXT = { 단기: '2개월 이하', '한 학기': '3~6개월', '1년': '7개월 이상' };
+const since = (j) => j.posted || j.applyFrom; // 등록일이 없는 게시판은 접수 시작일
 const defaults = () => ({ q: '', region: '', kinds: ['기간제교사', '시간강사'], levels: [], subjects: [], terms: [], soon: false, onlySaved: false });
 
 let data = { jobs: [], sources: [] };
@@ -79,8 +80,8 @@ function render() {
   // 좌표를 모르는 공고는 넓게 볼 때만 목록에 넣는다
   const list = group ? [...group.jobs] : jobs.filter((j) => (j.lat == null ? map.zoom() < 10 : map.contains(j.lat, j.lng)));
   list.sort($('sort').value === 'new'
-    ? (a, b) => b.posted.localeCompare(a.posted) || a.applyTo.localeCompare(b.applyTo)
-    : (a, b) => a.applyTo.localeCompare(b.applyTo) || b.posted.localeCompare(a.posted));
+    ? (a, b) => since(b).localeCompare(since(a)) || a.applyTo.localeCompare(b.applyTo)
+    : (a, b) => a.applyTo.localeCompare(b.applyTo) || since(b).localeCompare(since(a)));
 
   $('count').innerHTML = group
     ? `<b>${esc(group.label)}</b> ${list.length}건 <button type="button" class="plain" data-act="unpick">지도 전체 보기</button>`
