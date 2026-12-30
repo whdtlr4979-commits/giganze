@@ -14,7 +14,7 @@ export async function update(sources, previous, locate, now = new Date()) {
   const status = [];
   // 서로 다른 서버이므로 동시에 읽는다
   const results = await Promise.allSettled(sources.map(async (s) => s.collect?.()));
-  for (const [i, { id, sido, name, home, collect }] of sources.entries()) {
+  for (const [i, { id, sido, name, home, center, collect }] of sources.entries()) {
     const old = previous?.sources.find((s) => s.id === id);
     let rows = [];
     let state = { status: 'soon', updatedAt: null };
@@ -24,7 +24,7 @@ export async function update(sources, previous, locate, now = new Date()) {
         rows = results[i].value.filter((r) => !outOfScope(r.title, r.field)).map(({ org, board, city, ...r }) => ({
           ...r, id: `${id}-${r.id}`, source: id, sido, ...locate(org, sido, city, r.title),
           kind: kindOf(board, r.title, r.field), subjects: subjectsOf(r.field, r.title),
-        })).map((j) => ({ ...j, level: levelOf(j.school) }));
+        })).map((j) => ({ ...j, ...(j.lat == null && center), level: levelOf(j.school) }));
         state = { status: 'ok', updatedAt: results[i].value.collectedAt ?? now.toISOString() };
       } catch (error) {
         console.log(`::warning title=${name} 수집 실패::${error.message}`);

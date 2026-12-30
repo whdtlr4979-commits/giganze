@@ -1,6 +1,6 @@
 // 카카오맵과 예비 지도가 함께 쓰는 부분
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const size = (g) => Math.min(72, 38 + Math.sqrt(g.jobs.length) * 2);
+const size = (g) => Math.min(72, Math.max(g.label.length > 3 ? 60 : 0, 38 + Math.sqrt(g.jobs.length) * 2));
 
 export const loadScript = (src, timeout = 8000) => new Promise((resolve, reject) => {
   const script = Object.assign(document.createElement('script'), { src, onload: resolve, onerror: () => reject(new Error(`${src} 불러오기 실패`)) });

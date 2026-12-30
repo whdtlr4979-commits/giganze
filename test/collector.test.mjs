@@ -10,6 +10,9 @@ import { collectAll, fromPc, orPc } from '../collector/pc.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
+import { collect as sen, parseList as parseSen, boardOf as senBoard } from '../collector/sen.mjs';
+import { collect as gen, parseList as parseGen } from '../collector/gen.mjs';
+import { allowed } from '../scripts/probe.mjs';
 import { makeLocator } from '../collector/locate.mjs';
 import { update } from '../collector/run.mjs';
 
@@ -209,4 +212,48 @@ test('update: 실패하면 직전 공고와 갱신 시각을 유지한다', asyn
   const out = await update(src(async () => { throw new Error('접속 실패'); }), before, locate, new Date('2026-12-30T00:00:00Z'));
   assert.equal(out.jobs.length, 1);
   assert.deepEqual([out.sources[0].status, out.sources[0].updatedAt], ['error', now.toISOString()]);
+});
+
+test('서울: 목록을 읽고 직무분야로 가른다', async () => {
+  const { total, items } = parseSen(nttPage('sen'));
+  assert.equal(total, 506);
+  const { url, ...first } = items[0];
+  assert.deepEqual(first, {
+    id: '117478', org: '서울금융고등학교', city: '양천구', board: 'A', title: '[진로전담교사/진로진학상담] 서울금융고등학교 기간제교원 채용 공고',
+    field: '진로전담교사(진로진학상담)', count: 1, posted: '2026-12-30', applyFrom: '2026-12-30', applyTo: '2027-01-13', from: '2027-03-01', to: '2027-08-31',
+  });
+  assert.match(url, /^https:\/\/work\.sen\.go\.kr\/work\/search\/recInfo\//); // robots.txt가 허용한 경로
+  assert.deepEqual(items.map((i) => i.board), ['A', undefined, 'B', 'C']);
+  assert.doesNotMatch(JSON.stringify(items), /02-000-0000/);
+  assert.equal(senBoard('정규교원 > 보통교과 > 수학과'), undefined);
+  await assert.rejects(sen(async () => nttPage('sen'), 0), /506건 중 4건/);
+  await assert.rejects(sen(async () => '<html></html>', 0), /건수를 찾지 못했습니다/);
+});
+
+test('광주: 목록을 읽고, 공고가 없는 날은 빈 목록, 화면이 바뀌면 실패한다', async () => {
+  const html = nttPage('gen');
+  const [first, second] = parseGen(html);
+  assert.deepEqual([first.org, first.board, first.applyFrom, first.applyTo], ['살레시오고등학교', 'A', '2026-12-29', '2027-01-05']);
+  assert.match(first.title, /^국어, 일반사회.* 기간제교사 채용 \(학교장전형\)$/);
+  assert.deepEqual([second.board, second.title], ['B', '수학, 과학 시간강사 채용']);
+  await assert.rejects(gen(async () => html, 0), /3건만 읽었습니다/);
+  assert.deepEqual(await gen(async () => html.replace(/<tr OnMouseOver[\s\S]*?<\/tr>/g, ''), 0), []);
+  await assert.rejects(gen(async () => '<html></html>', 0), /공고 표를 찾지 못했습니다/);
+});
+
+test('locate: 중·고등학교가 함께 있는 곳, 학력인정, 광주가 붙은 이름', () => {
+  const find = makeLocator({ regions: [], schools: [['고명중고등학교', 1, 2, '서울', '성북구'], ['한림고등학교', 3, 4, '서울', '송파구'], ['광주살레시오고등학교', 5, 6, '전남광주', '북구']] });
+  assert.equal(find('고명중학교', '서울', '', '').lat, 1);
+  assert.equal(find('학력인정 한림고등학교', '서울', '', '').lat, 3);
+  assert.equal(find('살레시오고등학교', '전남광주', '', '').lat, 5);
+});
+
+test('robots 규칙: 가장 길게 맞는 규칙을 따른다', () => {
+  const at = (robots, path) => allowed(robots, `https://a.kr${path}`);
+  const sen = 'User-agent: *\r\nAllow: /\r\nAllow: /work/search/recInfo/\r\nDisallow: /work/\r\n';
+  assert.deepEqual([at(sen, '/work/search/recInfo/x.do'), at(sen, '/work/intro.do'), at(sen, '/')], [true, false, true]);
+  const dje = 'User-agent: * \nDisallow: /\nAllow: /main.do';
+  assert.deepEqual([at(dje, '/boardCnts/list.do'), at(dje, '/main.do')], [false, true]);
+  const other = 'User-agent: Googlebot\nDisallow: /\n\nUser-agent: *\nDisallow: /*/lo/login/\nDisallow: /*.pdf$';
+  assert.deepEqual([at(other, '/main/na/ntt'), at(other, '/main/lo/login/a'), at(other, '/a.pdf'), at('', '/x')], [true, false, false, true]);
 });

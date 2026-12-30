@@ -10,9 +10,13 @@ const short = (city) => city.replace(/[시군구]$/, '');
 export function makeLocator({ schools, regions }) {
   const byName = new Map();
   for (const [name, lat, lng, sido, city] of schools) {
-    const key = `${sido} ${name}`;
-    if (!byName.has(key)) byName.set(key, []);
-    byName.get(key).push({ name, lat, lng, city });
+    // '고명중고등학교'처럼 한곳에 있는 학교는 중학교와 고등학교 이름으로도 찾는다
+    const both = name.match(/^(.+)중(?:학교)?[·.]?고등학교$/)?.[1];
+    for (const n of both ? [name, `${both}중학교`, `${both}고등학교`] : [name]) {
+      const key = `${sido} ${n}`;
+      if (!byName.has(key)) byName.set(key, []);
+      byName.get(key).push({ name: n, lat, lng, city });
+    }
   }
 
   const find = (name, sido, city) => {
@@ -20,7 +24,8 @@ export function makeLocator({ schools, regions }) {
     const names = [name];
     if (cityShort) names.push(name.startsWith(cityShort) ? name.slice(cityShort.length) : cityShort + name);
     // 같은 학교를 '인천상정고'와 '상정고'로 섞어 쓴다
-    names.push(name.startsWith(sido) ? name.slice(sido.length) : sido + name);
+    const prefix = sido === '전남광주' ? '광주' : sido;
+    names.push(name.startsWith(prefix) ? name.slice(prefix.length) : prefix + name);
     for (const n of names) {
       const hits = (byName.get(`${sido} ${n}`) ?? []).filter((h) => !city || h.city === city);
       if (new Set(hits.map((h) => h.city)).size === 1) return hits[0];
@@ -39,7 +44,7 @@ export function makeLocator({ schools, regions }) {
     }
 
     // '철원 묘장초등학교', '해밀학교(홍천군)', '연초고'를 모두 정식 이름으로 맞춘다
-    org = org.replace(/\(.*?\)|\[.*?\]/g, '').trim().replace(/(?<=[가-힣])([초중고])(?=$|\s?병설)/, (k) => FULL[k]);
+    org = org.replace(/\(.*?\)|\[.*?\]|^학력인정 /g, '').trim().replace(/(?<=[가-힣])([초중고])(?=$|\s?병설)/, (k) => FULL[k]);
     org = org.replace(/여(?=(중학교|고등학교)$)/, (m, k, i) => (org[i + 1] === '자' ? m : '여자'));
     const name = org.replace(/\s/g, '');
     if (!/(학교|유치원|분교장?)$/.test(name)) { // 교육지원청이나 부서가 대신 올린 공고

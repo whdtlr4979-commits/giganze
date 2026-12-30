@@ -108,3 +108,4 @@ test('접수 전 공고도 보여 주고, 접수 예정만 고를 수 있다', (
   assert.deepEqual(pick({ upcoming: true }, '2026-12-30'), []); // 접수 첫날부터는 접수 중
   assert.equal(isUpcoming({ applyFrom: '2027-01-01', dueText: '채용 시 마감' }, '2026-12-29'), false);
 });
+test('subjectsOf: 특수학교를 수학으로 보지 않는다', () => assert.deepEqual(subjectsOf('특수학교(초등)', ''), ['특수', '초등']));
