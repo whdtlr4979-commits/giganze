@@ -69,6 +69,7 @@ function pinText(g) {
 }
 
 function render() {
+  if (!map) return; // 지도를 불러오는 중
   const jobs = matched();
   const groups = groupJobs(jobs, map.zoom()).map((g) => ({
     ...g, text: g.approx ? `${g.label} ${g.jobs.length}` : pinText(g), soon: g.jobs.some(isSoon),
@@ -114,7 +115,7 @@ function fields() {
     `<label class="check"><input type="checkbox" name="${key}" value="${v}"${filter[key].includes(v) ? ' checked' : ''}><span>${v}${TERM_TEXT[v] ? ` (${TERM_TEXT[v]})` : ''}</span></label>`).join('')}</fieldset>`).join('');
 }
 
-const fit = () => map.fit(matched().filter((j) => j.lat != null).map((j) => [j.lat, j.lng]));
+const fit = () => map?.fit(matched().filter((j) => j.lat != null).map((j) => [j.lat, j.lng]));
 function change(patch, move) {
   filter = { ...filter, ...patch };
   picked = null;
@@ -206,13 +207,13 @@ $('locate').addEventListener('click', () => {
   if (!navigator.geolocation) { toast('이 브라우저에서는 현재 위치를 쓸 수 없어요.'); return; }
   $('locate').disabled = true;
   navigator.geolocation.getCurrentPosition(
-    (p) => { $('locate').disabled = false; picked = null; map.showMe(p.coords.latitude, p.coords.longitude); },
+    (p) => { $('locate').disabled = false; picked = null; map?.showMe(p.coords.latitude, p.coords.longitude); },
     () => { $('locate').disabled = false; toast('현재 위치를 확인하지 못했어요. 브라우저의 위치 권한을 확인해 주세요.'); },
     { timeout: 10000, maximumAge: 60000 },
   );
 });
 
-map = createMap($('map'), {
+map = await createMap($('map'), {
   onMove: () => { shown = PAGE; render(); },
   onPick: (g) => {
     if (g.type === 'region') { map.fit(g.jobs.map((j) => [j.lat, j.lng])); if (map.zoom() < 9) map.focus(g.lat, g.lng, 9); return; }

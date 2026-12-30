@@ -58,6 +58,8 @@ main { flex: 1; display: grid; grid-template-columns: 400px 1fr; min-height: 0; 
 .map-wrap { position: relative; min-width: 0; isolation: isolate; }
 #map { position: absolute; inset: 0; background: #e6ebe8; font: inherit; }
 #locate { position: absolute; z-index: 500; top: 90px; right: 10px; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: #fff; font-weight: 700; box-shadow: 0 1px 5px #0005; }
+.mark { width: 0; height: 0; cursor: pointer; }
+.me { width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: #1f6feb; box-shadow: 0 1px 4px #0006; }
 .mark > div { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
 .bubble { display: grid; place-content: center; text-align: center; width: var(--s); height: var(--s); border-radius: 50%; background: #0f5a46e8; color: #fff; line-height: 1.2; font-size: 11px; border: 1.5px solid #fff; box-shadow: 0 1px 4px #0005; }
 .bubble b { font-size: 14px; color: var(--chalk); }

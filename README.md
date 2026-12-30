@@ -34,7 +34,7 @@ Git과 Node 22 이상을 설치하고 저장소를 내려받은 폴더에서 실
 ## 구조
 - `collector/`: 공고 수집. 교육청 목록은 `sources.mjs`, 교육청별 수집 코드는 `goe.mjs`처럼 한 파일씩 둡니다. 부산·인천·경북은 같은 게시판 프로그램이라 `ntt.mjs`를 함께 씁니다.
 - `data/schools.json`: 학교 좌표. `scripts/build_schools.py`로 다시 만듭니다.
-- `site/`: 화면. 지도 코드는 `map.js`에만 있습니다.
+- `site/`: 화면. 지도는 `map.js`가 고릅니다. 카카오맵(`map-kakao.js`)을 쓰고, 열리지 않으면 예비 지도(`map-osm.js`)를 씁니다.
 
 연결하지 못한 곳 (2026-12-29 해외 서버에서 확인, 우회하지 않음)
 - 접속 차단이나 연결 끊김: 울산, 충북, 세종, 충남, 전남광주(광주 옛 게시판은 2026년 7월 이후 새 글 없음)
@@ -47,4 +47,4 @@ Git과 Node 22 이상을 설치하고 저장소를 내려받은 폴더에서 실
 ## 데이터 출처
 - 공고: 각 교육청 채용 게시판. 연락처는 저장하지 않으며, 지원 전에는 원문을 확인해야 합니다.
 - 학교 위치: [Overture Maps](https://overturemaps.org), © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 (ODbL)
-- 지도: © OpenStreetMap 기여자, [Leaflet](https://leafletjs.com)
+- 지도: 카카오맵. 예비 지도는 © OpenStreetMap 기여자, [Leaflet](https://leafletjs.com)
