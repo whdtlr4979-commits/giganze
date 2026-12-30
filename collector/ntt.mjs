@@ -71,9 +71,10 @@ export const collector = (id) => async (getPage, pause = 1000, now = today()) =>
   let read = 0;
   for (let page = 1; ; page++) {
     if (pause) await wait(pause);
-    const { total, items } = parseList(await fetchPage(page), site);
+    const html = await fetchPage(page);
+    const { total, items } = parseList(html, site);
     if (!total || !items.length || items.filter((i) => i.posted && i.title).length < items.length * 0.9) {
-      throw new Error(`${page}쪽을 읽지 못했습니다. 화면 구조가 바뀌었을 수 있습니다.`);
+      throw new Error(`${page}쪽을 읽지 못했습니다. 화면 구조가 바뀌었거나 접속이 막혔습니다: ${text(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).slice(0, 80)}`);
     }
     read += items.length;
     for (const item of items) if (item.board && item.org && item.posted >= oldest) all.set(item.id, item);

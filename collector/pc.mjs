@@ -8,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const FOLDER = new URL('../data/pc/', import.meta.url);
-const IDS = ['jbe'];
 const MAX_AGE_DAYS = 3;
 const TASK = 'GIGANZE';
 
@@ -43,15 +42,25 @@ export const fromPc = (id, folder = FOLDER) => async (now = new Date()) => {
   return Object.assign(rows, { collectedAt });
 };
 
+// 직접 읽어 보고, 막히면 PC가 올린 파일을 쓴다. 그것도 없거나 오래됐으면 처음 실패를 그대로 알린다.
+export const orPc = (collect, id, folder = FOLDER) => async (now) => {
+  try {
+    return await collect();
+  } catch (error) {
+    const rows = await fromPc(id, folder)(now).catch(() => null);
+    if (!rows) throw error;
+    console.log(`${id} 직접 수집 실패(${error.message}), PC 자료 사용`);
+    return rows;
+  }
+};
+
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, stdio: 'inherit' });
 
 async function run(auto) {
   if (auto) process.env.GCM_INTERACTIVE = 'never'; // 자동 실행 중에는 로그인 창을 띄우지 않는다
   git('pull', '--quiet', '--rebase');
   // 방금 받은 최신 수집기를 쓴다
-  const collectors = {};
-  for (const id of IDS) collectors[id] = (await import(`./${id}.mjs`)).collect;
-  const done = await collectAll(collectors);
+  const done = await collectAll((await import('./pc-sites.mjs')).PC_SITES);
   if (!done.length) { process.exitCode = 1; return; }
   git('add', ...done.map((id) => `data/pc/${id}.json`));
   // 공개 저장소에 PC 사용자 이름이나 이메일이 남지 않게 한다

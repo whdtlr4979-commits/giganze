@@ -6,7 +6,7 @@ import * as gwe from '../collector/gwe.mjs';
 import * as gne from '../collector/gne.mjs';
 import { SITES, parseList as parseNtt, collector, boardOf, schoolIn } from '../collector/ntt.mjs';
 import { collect as jbe, parseList as parseJbe, boardOf as jbeBoard } from '../collector/jbe.mjs';
-import { collectAll, fromPc } from '../collector/pc.mjs';
+import { collectAll, fromPc, orPc } from '../collector/pc.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -141,6 +141,17 @@ test('PC 수집: 저장한 것을 읽고, 실패하면 직전 파일을 두고, 
   const rows = await fromPc('jbe', folder)(at);
   assert.deepEqual([rows.length, rows.collectedAt], [1, at.toISOString()]);
   await assert.rejects(fromPc('jbe', folder)(new Date('2027-01-02T00:00:00Z')), /멈췄습니다/);
+});
+
+test('orPc: 직접 읽기에 실패할 때만 PC 자료를 쓴다', async () => {
+  const folder = pathToFileURL(`${mkdtempSync(`${tmpdir()}/giganze-`)}/`);
+  const now = new Date('2026-12-30T00:00:00Z');
+  const fail = async () => { throw new Error('차단'); };
+  await assert.rejects(orPc(fail, 'ice', folder)(now), /차단/);
+  await collectAll({ ice: async () => [{ id: 'pc' }] }, folder, now);
+  assert.equal((await orPc(fail, 'ice', folder)(now))[0].id, 'pc');
+  assert.equal((await orPc(async () => [{ id: 'direct' }], 'ice', folder)(now))[0].id, 'direct');
+  await assert.rejects(orPc(fail, 'ice', folder)(new Date('2027-01-05T00:00:00Z')), /차단/);
 });
 
 const locate = makeLocator({
