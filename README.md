@@ -26,10 +26,15 @@ Node 22 이상이 필요합니다.
 Git과 Node 22 이상을 설치하고 저장소를 내려받은 폴더에서 실행합니다.
 
     node collector/pc.mjs           # 한 번 수집해서 올리기
+    node collector/pc.mjs shortcut  # 바탕화면에 '지금 수집' 아이콘 만들기
     node collector/pc.mjs install   # 하루 4번 자동 실행 등록
     node collector/pc.mjs remove    # 자동 실행 해제
 
 결과는 `data/pc/`에 저장되고, 3일 넘게 갱신되지 않으면 수집 현황에 실패로 표시됩니다.
+
+## 지금 바로 갱신하기
+- 전체: PC의 'GIGANZE 지금 수집' 아이콘. 올린 뒤 GitHub가 나머지 교육청도 다시 모읍니다.
+- 전북 제외: GitHub **Actions → 공고 수집과 배포 → Run workflow**
 
 ## 구조
 - `collector/`: 공고 수집. 교육청 목록은 `sources.mjs`, 교육청별 수집 코드는 `goe.mjs`처럼 한 파일씩 둡니다. 부산·인천·경북은 같은 게시판 프로그램이라 `ntt.mjs`를 함께 씁니다.

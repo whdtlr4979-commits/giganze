@@ -84,6 +84,9 @@ export function termOf(from, to) {
   return days <= 200 ? '한 학기' : '1년';
 }
 
+// 아직 접수가 시작되지 않은 공고
+export const isUpcoming = (j, base) => !j.dueText && !!j.applyFrom && j.applyFrom > base;
+
 const any = (wanted, values) => !wanted?.length || values.some((v) => wanted.includes(v));
 
 export function filterJobs(jobs, f, base) {
@@ -91,6 +94,7 @@ export function filterJobs(jobs, f, base) {
   return jobs.filter((j) => {
     const left = dday(j.applyTo, base);
     if (left < 0 || (f.soon && (left > 3 || j.dueText))) return false;
+    if (f.upcoming && !isUpcoming(j, base)) return false;
     if (f.saved && !f.saved.includes(j.id)) return false;
     if (f.region && f.region !== j.sido && f.region !== `${j.sido} ${j.city}`) return false;
     if (!any(f.kinds, [j.kind]) || !any(f.levels, [j.level]) || !any(f.subjects, j.subjects)) return false;

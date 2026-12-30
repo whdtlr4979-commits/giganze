@@ -1,4 +1,4 @@
-import { SUBJECTS, LEVELS, KINDS, TERMS, dday, today, filterJobs, groupJobs, termOf } from './core.js';
+import { SUBJECTS, LEVELS, KINDS, TERMS, dday, today, isUpcoming, filterJobs, groupJobs, termOf } from './core.js';
 import { createMap } from './map.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,7 +12,7 @@ const GROUPS = [
 ];
 const TERM_TEXT = { 단기: '2개월 이하', '한 학기': '3~6개월', '1년': '7개월 이상' };
 const since = (j) => j.posted || j.applyFrom; // 등록일이 없는 게시판은 접수 시작일
-const defaults = () => ({ q: '', region: '', kinds: ['기간제교사', '시간강사'], levels: [], subjects: [], terms: [], soon: false, onlySaved: false });
+const defaults = () => ({ q: '', region: '', kinds: ['기간제교사', '시간강사'], levels: [], subjects: [], terms: [], soon: false, upcoming: false, onlySaved: false });
 
 let data = { jobs: [], sources: [] };
 let filter = defaults();
@@ -39,7 +39,8 @@ function toast(message) {
 
 const shortDate = (d) => d ? `${d.slice(2, 4)}.${+d.slice(5, 7)}.${+d.slice(8)}` : '';
 
-const isSoon = (j) => !j.dueText && dday(j.applyTo, today()) <= 3;
+const isBefore = (j) => isUpcoming(j, today());
+const isSoon = (j) => !j.dueText && !isBefore(j) && dday(j.applyTo, today()) <= 3;
 
 function card(j) {
   const left = dday(j.applyTo, today());
@@ -47,7 +48,7 @@ function card(j) {
   return `<article class="card" data-id="${esc(j.id)}">
     <div class="card-top">
       <button class="school" type="button" data-act="focus"${j.lat == null ? ' disabled' : ''}>${esc(j.school)}</button>
-      <span class="dday${isSoon(j) ? ' soon' : ''}">${j.dueText ? '수시' : left === 0 ? 'D-DAY' : `D-${left}`}</span>
+      <span class="dday${isSoon(j) ? ' soon' : isBefore(j) ? ' before' : ''}">${isBefore(j) ? `${+j.applyFrom.slice(5, 7)}/${+j.applyFrom.slice(8)} 접수 시작` : j.dueText ? '수시' : left === 0 ? 'D-DAY' : `D-${left}`}</span>
       <button class="save" type="button" data-act="save" aria-pressed="${on}" aria-label="관심 공고">${on ? '★' : '☆'}</button>
     </div>
     <p class="where">${esc(j.sido)} ${esc(j.city)} · ${esc(j.kind)}${j.lat == null ? ' · 위치 미확인' : j.approx ? ' · 대략 위치' : ''}</p>
@@ -72,7 +73,7 @@ function render() {
   if (!map) return; // 지도를 불러오는 중
   const jobs = matched();
   const groups = groupJobs(jobs, map.zoom()).map((g) => ({
-    ...g, text: g.approx ? `${g.label} ${g.jobs.length}` : pinText(g), soon: g.jobs.some(isSoon),
+    ...g, text: g.approx ? `${g.label} ${g.jobs.length}` : pinText(g), soon: g.jobs.some(isSoon), before: g.jobs.every(isBefore),
   }));
   if (picked && !groups.some((g) => g.key === picked)) picked = null;
   map.draw(groups, picked);
@@ -100,7 +101,7 @@ function empty(total) {
 }
 
 function chips(total) {
-  const items = [...KINDS.map((k) => [`kind:${k}`, k, filter.kinds.includes(k)]), ['soon', '3일 내 마감', filter.soon], ['saved', '관심 공고', filter.onlySaved]];
+  const items = [...KINDS.map((k) => [`kind:${k}`, k, filter.kinds.includes(k)]), ['soon', '3일 내 마감', filter.soon], ['upcoming', '접수 예정', filter.upcoming], ['saved', '관심 공고', filter.onlySaved]];
   $('quick').innerHTML = items.map(([id, label, on]) => `<button type="button" class="chip" data-quick="${id}" aria-pressed="${on}">${label}</button>`).join('');
   const n = filter.levels.length + filter.subjects.length + filter.terms.length + (filter.region ? 1 : 0);
   $('open-filter').textContent = n ? `필터 ${n}` : '필터';
@@ -177,7 +178,8 @@ document.addEventListener('click', (e) => {
 
   const quick = e.target.closest('[data-quick]')?.dataset.quick;
   if (quick) {
-    if (quick === 'soon') change({ soon: !filter.soon });
+    if (quick === 'soon') change({ soon: !filter.soon, upcoming: false });
+    else if (quick === 'upcoming') change({ upcoming: !filter.upcoming, soon: false }, !filter.upcoming);
     else if (quick === 'saved') change({ onlySaved: !filter.onlySaved }, !filter.onlySaved && saved.ids.length);
     else {
       const k = quick.slice(5);

@@ -1,5 +1,6 @@
 // 해외 서버에서 열리지 않는 교육청을 국내 PC에서 모아 저장소에 올린다. 올리면 GitHub가 지도에 반영한다.
 //   node collector/pc.mjs           한 번 수집해서 올리기
+//   node collector/pc.mjs shortcut  바탕화면에 '지금 수집' 아이콘 만들기 (윈도우)
 //   node collector/pc.mjs install   하루 4번 자동 실행 등록 (윈도우)
 //   node collector/pc.mjs remove    자동 실행 해제
 import { execFileSync } from 'node:child_process';
@@ -85,9 +86,33 @@ function install() {
   console.log('자동 실행을 등록했습니다: 매일 07:05, 11:05, 15:05, 19:05 (PC가 꺼져 있었으면 켜진 뒤 실행)');
 }
 
+function shortcut() {
+  powershell(`
+    $ErrorActionPreference = 'Stop'
+    $file = Join-Path ([Environment]::GetFolderPath('Desktop')) 'GIGANZE 지금 수집.lnk'
+    $link = (New-Object -ComObject WScript.Shell).CreateShortcut($file)
+    $link.TargetPath = $env:G_NODE
+    $link.Arguments = 'collector/pc.mjs now'
+    $link.WorkingDirectory = $env:G_ROOT
+    $link.Save()
+  `, { G_NODE: process.execPath, G_ROOT: ROOT });
+  console.log("바탕화면에 'GIGANZE 지금 수집' 아이콘을 만들었습니다.");
+}
+
+// 아이콘으로 실행: 결과를 읽을 수 있게 창을 열어 둔다
+async function now() {
+  console.log('공고를 모으는 중입니다. 1분쯤 걸립니다.');
+  try { await run(false); } catch (error) { console.log(`실패했습니다: ${error.message}`); process.exitCode = 1; }
+  console.log('\nEnter를 누르면 창이 닫힙니다.');
+  await new Promise((resolve) => { process.stdin.once('data', resolve); process.stdin.once('end', resolve); });
+  process.stdin.unref?.();
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const command = process.argv[2];
   if (command === 'install') install();
+  else if (command === 'shortcut') shortcut();
+  else if (command === 'now') await now();
   else if (command === 'remove') powershell(`Unregister-ScheduledTask -TaskName ${TASK} -Confirm:$false`);
   else await run(command === 'auto');
 }

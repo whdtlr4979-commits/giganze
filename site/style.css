@@ -42,6 +42,7 @@ main { flex: 1; display: grid; grid-template-columns: 400px 1fr; min-height: 0; 
 .school:disabled { color: inherit; cursor: default; }
 .dday { padding: 2px 8px; border-radius: 6px; background: var(--wash); font-weight: 700; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dday.soon { background: var(--red); color: #fff; }
+.dday.before { background: #e3edfa; color: #174a8b; }
 .save { width: 36px; height: 36px; margin: -6px -8px -6px 0; border: 0; background: none; font-size: 21px; line-height: 1; color: var(--soft); }
 .save[aria-pressed=true] { color: #a87900; }
 .where { margin: 2px 0 0; color: var(--soft); font-size: 13px; }
@@ -70,6 +71,7 @@ main { flex: 1; display: grid; grid-template-columns: 400px 1fr; min-height: 0; 
 .mark > .pin { transform: translate(-50%, calc(-100% - 6px)); }
 .pin::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 9px; height: 9px; background: inherit; transform: translateX(-50%) rotate(45deg); }
 .pin.soon { background: var(--red); }
+.pin.before { background: #1f5fae; }
 .pin.approx { background: #fff; color: var(--ink); border: 1.5px dashed var(--soft); }
 .pin.picked { background: var(--chalk); color: var(--ink); border-color: var(--ink); }
 

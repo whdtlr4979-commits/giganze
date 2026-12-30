@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { subjectsOf, levelOf, kindOf, outOfScope, parseDue, dday, termOf, filterJobs, groupJobs, today } from '../site/core.js';
+import { subjectsOf, levelOf, kindOf, outOfScope, parseDue, dday, termOf, filterJobs, groupJobs, isUpcoming, today } from '../site/core.js';
 
 test('subjectsOf: 세부 과목을 묶음으로 분류한다', () => {
   assert.deepEqual(subjectsOf('영어(2), 일반사회(1), 윤리(1), 화학(1), 일본어(1), 미술(1), 사서(1), 특수(1)', ''),
@@ -99,4 +99,12 @@ test('filterJobs: 마감일이 정해지지 않은 공고는 마감 임박에 �
   const open = [job({ id: '5', applyTo: '2026-12-30', dueText: '채용 시 마감' })];
   assert.equal(filterJobs(open, {}, '2026-12-29').length, 1);
   assert.equal(filterJobs(open, { soon: true }, '2026-12-29').length, 0);
+});
+test('접수 전 공고도 보여 주고, 접수 예정만 고를 수 있다', () => {
+  const list = [job({ id: '6', applyFrom: '2026-12-30', applyTo: '2027-01-05' }), job({ id: '7', applyFrom: '2026-12-29', applyTo: '2027-01-05' })];
+  const pick = (f, base) => filterJobs(list, f, base).map((j) => j.id);
+  assert.deepEqual(pick({}, '2026-12-29'), ['6', '7']);
+  assert.deepEqual(pick({ upcoming: true }, '2026-12-29'), ['6']);
+  assert.deepEqual(pick({ upcoming: true }, '2026-12-30'), []); // 접수 첫날부터는 접수 중
+  assert.equal(isUpcoming({ applyFrom: '2027-01-01', dueText: '채용 시 마감' }, '2026-12-29'), false);
 });

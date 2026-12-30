@@ -12,7 +12,7 @@ export function markHtml(g, selectedKey) {
   const picked = g.key === selectedKey ? ' picked' : '';
   return g.type === 'region'
     ? `<div class="bubble" style="--s:${size(g)}px"><b>${esc(g.jobs.length)}</b><span>${esc(g.label.length > 3 ? g.label.replace(/[시군구]$/, '') : g.label)}</span></div>`
-    : `<div class="pin${picked}${g.soon ? ' soon' : ''}${g.approx ? ' approx' : ''}">${esc(g.text)}</div>`;
+    : `<div class="pin${picked}${g.soon ? ' soon' : ''}${g.before ? ' before' : ''}${g.approx ? ' approx' : ''}">${esc(g.text)}</div>`;
 }
 
 // 겹친 지역 원을 서로 조금씩 밀어 숫자가 가려지지 않게 한다. 돌려주는 값: 묶음 → 지도 좌표
