@@ -17,7 +17,14 @@ export async function createKakaoMap(el, { onMove, onPick }, key) {
   const { maps } = kakao;
   const at = (lat, lng) => new maps.LatLng(lat, lng);
   const map = new maps.Map(el, { center: at(36.4, 127.8), level: flip(7) });
-  map.addControl(new maps.ZoomControl(), maps.ControlPosition.TOPRIGHT);
+  // 카카오 기본 확대 막대는 길어서 '내 주변' 버튼과 겹치므로 작은 버튼을 쓴다
+  const zoomer = Object.assign(document.createElement('div'), { className: 'zoomer' });
+  for (const [text, label, step] of [['+', '확대', -1], ['−', '축소', 1]]) {
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: text, title: label, ariaLabel: label });
+    button.addEventListener('click', () => map.setLevel(map.getLevel() + step, { animate: true }));
+    zoomer.append(button);
+  }
+  el.after(zoomer);
   let marks = [];
   let me;
   maps.event.addListener(map, 'idle', () => onMove());

@@ -58,6 +58,9 @@ main { flex: 1; display: grid; grid-template-columns: 400px 1fr; min-height: 0; 
 .map-wrap { position: relative; min-width: 0; isolation: isolate; }
 #map { position: absolute; inset: 0; background: #e6ebe8; font: inherit; }
 #locate { position: absolute; z-index: 500; top: 90px; right: 10px; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: #fff; font-weight: 700; box-shadow: 0 1px 5px #0005; }
+.zoomer { position: absolute; z-index: 500; top: 10px; right: 10px; display: grid; border-radius: 8px; overflow: hidden; background: #fff; box-shadow: 0 1px 5px #0005; }
+.zoomer button { width: 36px; height: 35px; padding: 0; border: 0; background: none; font-size: 20px; font-weight: 700; line-height: 1; }
+.zoomer button + button { border-top: 1px solid var(--line); }
 .mark { width: 0; height: 0; cursor: pointer; }
 .me { width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: #1f6feb; box-shadow: 0 1px 4px #0006; }
 .mark > div { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
@@ -110,5 +113,6 @@ dialog footer { position: sticky; bottom: 0; display: flex; justify-content: fle
   #grip::before { content: ""; display: block; width: 44px; height: 5px; margin: auto; border-radius: 3px; background: #b5c0bb; }
   .panel-head { padding-top: 0; min-height: 46px; }
   .leaflet-bottom { bottom: 14px; }
+  #map > div:has(a[href*='map.kakao.com']) { margin-bottom: 16px !important; } /* 카카오 로고가 목록에 가리지 않게 */
   .leaflet-control-attribution { font-size: 10px; }
 }
