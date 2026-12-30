@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GIGANZE - 기간제교사·시간강사 공고 지도</title>
 <meta name="description" content="교육청에 올라온 기간제교사·시간강사 공고를 지도에서 한눈에 찾아보세요.">
-<meta name="theme-color" content="#0f5a46">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/pretendard/pretendard.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,7 +19,7 @@
   <button id="status" class="plain" type="button">수집 현황</button>
 </header>
 <nav class="chips" aria-label="빠른 필터">
-  <button id="open-filter" class="chip strong" type="button">필터</button>
+  <button id="open-filter" class="chip" type="button">필터</button>
   <span id="quick"></span>
 </nav>
 <main>
@@ -43,7 +44,7 @@
     <h2 id="filter-title">필터</h2>
     <div id="fields"></div>
     <footer>
-      <button id="reset" class="plain" type="button">초기화</button>
+      <button id="reset" class="btn" type="button">초기화</button>
       <button id="apply" class="primary" value="ok">공고 보기</button>
     </footer>
   </form>

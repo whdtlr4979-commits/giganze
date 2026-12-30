@@ -30,7 +30,7 @@ export async function createOsmMap(el, { onMove, onPick }) {
     fit: (points) => points.length && map.fitBounds(points, { padding: [40, 40], maxZoom: 14, animate: false }),
     showMe(lat, lng) {
       me?.remove();
-      me = L.circleMarker([lat, lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#1f6feb', fillOpacity: 1 }).addTo(map);
+      me = L.circleMarker([lat, lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#1b211f', fillOpacity: 1 }).addTo(map);
       map.setView([lat, lng], 13);
     },
     draw(groups, selectedKey) {

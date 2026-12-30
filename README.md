@@ -53,3 +53,8 @@ Git과 Node 22 이상을 설치하고 저장소를 내려받은 폴더에서 실
 - 공고: 각 교육청 채용 게시판. 연락처는 저장하지 않으며, 지원 전에는 원문을 확인해야 합니다.
 - 학교 위치: [Overture Maps](https://overturemaps.org), © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 (ODbL)
 - 지도: 카카오맵. 예비 지도는 © OpenStreetMap 기여자, [Leaflet](https://leafletjs.com)
+
+## 화면 규칙
+- 색: 대표색 초록 `#0b6b50`과 그 연한 색, 마감 임박 강조색 `#c2410c`, 나머지는 회색. 값은 `site/style.css` 맨 위에 모여 있습니다.
+- 곡률 8px, 누르는 요소 높이 40px, 간격 4·8·12·16·24px
+- 글꼴: Pretendard 1.3.9 (`site/vendor/pretendard`, SIL OFL 1.1). 화면에 나온 글자에 필요한 조각만 내려받습니다.

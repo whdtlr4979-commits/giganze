@@ -48,18 +48,20 @@ function card(j) {
   return `<article class="card" data-id="${esc(j.id)}">
     <div class="card-top">
       <button class="school" type="button" data-act="focus"${j.lat == null ? ' disabled' : ''}>${esc(j.school)}</button>
-      <span class="dday${isSoon(j) ? ' soon' : isBefore(j) ? ' before' : ''}">${isBefore(j) ? `${+j.applyFrom.slice(5, 7)}/${+j.applyFrom.slice(8)} 접수 시작` : j.dueText ? '수시' : left === 0 ? 'D-DAY' : `D-${left}`}</span>
-      <button class="save" type="button" data-act="save" aria-pressed="${on}" aria-label="관심 공고">${on ? '★' : '☆'}</button>
+      <span class="dday${isSoon(j) ? ' soon' : isBefore(j) ? ' before' : ''}">${isBefore(j) ? `${+j.applyFrom.slice(5, 7)}/${+j.applyFrom.slice(8)} 접수 시작` : j.dueText ? '수시' : left === 0 ? '오늘 마감' : `D-${left}`}</span>
     </div>
     <p class="where">${esc(j.sido)} ${esc(j.city)} · ${esc(j.kind)}${j.lat == null ? ' · 위치 미확인' : j.approx ? ' · 대략 위치' : ''}</p>
     <p class="title">${esc(j.title)}</p>
     <dl>
       ${j.field ? `<div><dt>과목</dt><dd>${esc(j.field)}</dd></div>` : ''}
-      <div><dt>인원</dt><dd>${j.count ? `${j.count}명` : '공고문 참고'}</dd></div>
+      ${j.count ? `<div><dt>인원</dt><dd>${j.count}명</dd></div>` : ''}
       ${j.from ? `<div><dt>채용</dt><dd>${shortDate(j.from)} ~ ${shortDate(j.to)}${termOf(j.from, j.to) ? '' : ' (공고문 확인)'}</dd></div>` : ''}
       <div><dt>접수</dt><dd>${j.dueText ? esc(j.dueText) : `${shortDate(j.applyFrom)} ~ ${shortDate(j.applyTo)}`}</dd></div>
     </dl>
-    <a class="origin" href="${esc(j.url)}" target="_blank" rel="noopener">원문 공고 보기</a>
+    <div class="card-foot">
+      <a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener">원문 공고 보기</a>
+      <button class="btn save${on ? ' on' : ''}" type="button" data-act="save">${on ? '관심 공고 해제' : '관심 공고 저장'}</button>
+    </div>
   </article>`;
 }
 
@@ -96,7 +98,7 @@ function render() {
 
 function empty(total) {
   if (total) return `<div class="empty"><p>지금 보이는 지도에는 공고가 없어요.</p><button type="button" class="primary" data-act="fit">공고 ${total}건이 있는 곳으로</button></div>`;
-  if (filter.onlySaved && !saved.ids.length) return '<div class="empty"><p>아직 관심 공고가 없어요. 공고의 ☆를 눌러 저장해 보세요.</p></div>';
+  if (filter.onlySaved && !saved.ids.length) return '<div class="empty"><p>아직 관심 공고가 없어요. 마음에 드는 공고를 저장해 보세요.</p></div>';
   return '<div class="empty"><p>조건에 맞는 공고가 없어요.</p><button type="button" class="primary" data-act="reset">필터 초기화</button></div>';
 }
 
@@ -105,6 +107,7 @@ function chips(total) {
   $('quick').innerHTML = items.map(([id, label, on]) => `<button type="button" class="chip" data-quick="${id}" aria-pressed="${on}">${label}</button>`).join('');
   const n = filter.levels.length + filter.subjects.length + filter.terms.length + (filter.region ? 1 : 0);
   $('open-filter').textContent = n ? `필터 ${n}` : '필터';
+  $('open-filter').ariaPressed = n > 0;
   $('apply').textContent = `공고 ${total}건 보기`;
 }
 
