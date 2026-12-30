@@ -1,4 +1,4 @@
-// 여러 교육청이 함께 쓰는 게시판 프로그램(selectNttList.do) 수집기: 부산, 인천, 경북
+// 여러 교육청이 함께 쓰는 게시판 프로그램(selectNttList.do) 수집기: 부산, 인천, 경북, 세종, 충북
 import { text, noContact, dates, number, getHtml, wait } from './html.mjs';
 import { addDays, today } from '../site/core.js';
 
@@ -6,7 +6,7 @@ const PAGE_SIZE = 50;
 const RECENT_DAYS = 30; // 등록한 지 이보다 오래된 글은 읽지 않는다
 
 const cells = (row) => [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)]
-  .map((m) => text(m[1].replace(/<em class="(mTit|hid)">[\s\S]*?<\/em>/g, '').replace(/<span class="new"[\s\S]*?<\/span>/g, '')));
+  .map((m) => text(m[1].replace(/<em class="(mTit|hid)">[\s\S]*?<\/em>|<span class="hid">[\s\S]*?<\/span>/g, '').replace(/<span class="new"[\s\S]*?<\/span>/g, '')));
 
 // 직종 칸이 없는 게시판은 제목으로 가른다. 정규 채용이나 공무직은 undefined 가 되어 빠진다.
 export function boardOf(title) {
@@ -40,6 +40,18 @@ export const SITES = {
     base: 'https://www.gbe.kr/main/na/ntt/', query: 'mi=3626&bbsId=1887',
     read: ([, title, city, , writer, posted, due]) => ({ title, posted, city, org: orgIn(writer, title), apply: [dates(posted)[0], dates(due)[0]], board: boardOf(title) }),
   },
+  // 세종과 충북은 해외 서버의 접속을 받지 않아 국내 PC에서만 읽는다. 세종의 작성자 칸(담당자 이름)은 읽지 않는다.
+  sje: {
+    base: 'https://www.sje.go.kr/sje/na/ntt/', query: 'mi=52132&bbsId=108',
+    read: ([, school, field, title, status, due, , posted]) => ({
+      title, posted, field: field === '기타' ? '' : field, org: school.replace(/병설유$/, '병설유치원'), apply: [dates(posted)[0], dates(due)[0]],
+      board: status === '모집종료' ? undefined : boardOf(title) ?? (/(담임|대체)\s?교사/.test(title) ? 'A' : undefined),
+    }),
+  },
+  cbe: { // 접수 마감일 칸이 없다
+    base: 'https://www.cbe.go.kr/mpool/na/ntt/', query: 'mi=12127&bbsId=1091',
+    read: ([, city, field, title, writer, posted]) => ({ title, posted, city, field: field === '중등' ? '' : field, org: orgIn(writer, title), apply: [], board: boardOf(title) }),
+  },
 };
 
 export function parseList(html, site) {
@@ -55,7 +67,7 @@ export function parseList(html, site) {
     // 해가 바뀔 때 마감 연도를 작년으로 잘못 적는 일이 잦다: 등록일보다 여섯 달 넘게 앞서면 1년을 더한다
     if (applyTo && posted && applyTo < addDays(posted, -180)) applyTo = `${+applyTo.slice(0, 4) + 1}${applyTo.slice(4)}`;
     items.push({
-      id, org: r.org, city: r.city ?? '', board: r.board, title: noContact(r.title), field: '', count: 0, posted, applyFrom,
+      id, org: r.org, city: r.city ?? '', board: r.board, title: noContact(r.title), field: r.field ?? '', count: 0, posted, applyFrom,
       applyTo: applyTo ?? (posted && addDays(posted, 14)), ...(applyTo ? {} : { dueText: '마감일 원문 확인' }),
       from: r.from ?? '', to: r.to ?? '', url: `${site.base}selectNttInfo.do?${site.query}&nttSn=${id}`,
     });
@@ -68,6 +80,7 @@ export const collector = (id) => async (getPage, pause = 1000, now = today()) =>
   const fetchPage = getPage ?? ((page) => getHtml(`${site.base}selectNttList.do?${site.query}&listCo=${PAGE_SIZE}&currPage=${page}`));
   const oldest = addDays(now, -RECENT_DAYS);
   const all = new Map();
+  const seen = new Set();
   let read = 0;
   for (let page = 1; ; page++) {
     if (pause) await wait(pause);
@@ -76,6 +89,8 @@ export const collector = (id) => async (getPage, pause = 1000, now = today()) =>
     if (!total || !items.length || items.filter((i) => i.posted && i.title).length < items.length * 0.9) {
       throw new Error(`${page}쪽을 읽지 못했습니다. 화면 구조가 바뀌었거나 접속이 막혔습니다: ${text(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).slice(0, 80)}`);
     }
+    if (items.every((i) => seen.has(i.id))) throw new Error(`${page}쪽이 앞쪽과 같습니다. 쪽 넘김 방식이 바뀌었습니다.`);
+    for (const item of items) seen.add(item.id);
     read += items.length;
     for (const item of items) if (item.board && item.org && item.posted >= oldest) all.set(item.id, item);
     // 고정글 때문에 일찍 멈추지 않도록 쪽 전체가 오래됐을 때만 멈춘다

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { collect as sen, parseList as parseSen, boardOf as senBoard } from '../collector/sen.mjs';
 import { collect as gen, parseList as parseGen } from '../collector/gen.mjs';
+import { collect as use, parseList as parseUse } from '../collector/use.mjs';
 import { allowed } from '../scripts/probe.mjs';
 import { makeLocator } from '../collector/locate.mjs';
 import { update } from '../collector/run.mjs';
@@ -256,4 +257,35 @@ test('robots 규칙: 가장 길게 맞는 규칙을 따른다', () => {
   assert.deepEqual([at(dje, '/boardCnts/list.do'), at(dje, '/main.do')], [false, true]);
   const other = 'User-agent: Googlebot\nDisallow: /\n\nUser-agent: *\nDisallow: /*/lo/login/\nDisallow: /*.pdf$';
   assert.deepEqual([at(other, '/main/na/ntt'), at(other, '/main/lo/login/a'), at(other, '/a.pdf'), at('', '/x')], [true, false, false, true]);
+});
+
+test('울산: 기간제교사와 강사만 담고, 오래된 쪽에서 멈춘다', async () => {
+  const { total, items } = parseUse(nttPage('use'));
+  assert.deepEqual([total, items.length], [2777, 10]);
+  const { url, ...first } = items[0];
+  assert.deepEqual(first, {
+    id: '2882', org: '남목중학교', city: '동구', board: 'A', title: '2027학년도 남목중학교 기간제교사 1차 채용 계획', field: '', count: 0,
+    posted: '2026-12-30', applyFrom: '2026-12-30', applyTo: '2027-01-04', from: '', to: '',
+  });
+  assert.equal(url, 'https://use.go.kr/job/user/jobpost/BD_selectJobPost.do?q_jobPostSn=2882');
+  let calls = 0;
+  const page = async () => { calls += 1; return nttPage('use').replaceAll(calls > 1 ? '2026-12' : '없음', '2026-10').replaceAll('q_jobPostSn=', `q_jobPostSn=${calls > 1 ? 9 : ''}`); };
+  assert.deepEqual([(await use(page, 0, '2026-12-30')).map((i) => i.id), calls], [['2882', '2881'], 2]);
+  await assert.rejects(use(async () => nttPage('use'), 0, '2026-12-30'), /앞쪽과 같습니다/);
+  await assert.rejects(use(async () => '<html></html>', 0), /읽지 못했습니다/);
+});
+
+test('세종·충북: 목록을 읽고, 담당자 이름은 저장하지 않는다', () => {
+  const sje = parseNtt(nttPage('sje'), SITES.sje);
+  assert.deepEqual([sje.total, sje.items.length], [18323, 10]);
+  const { org, title, posted, applyTo, board } = sje.items[0];
+  assert.deepEqual([org, title, posted, applyTo, board], ['세종예술고등학교', '2027학년도 1학기 기간제교원 채용 공고 (연극영화)', '2026-12-30', '2027-01-06', 'A']);
+  assert.doesNotMatch(JSON.stringify(sje.items), /담당자이름/);
+  assert.ok(sje.items.some((i) => i.org === '금남초병설유치원'));
+  assert.equal(sje.items.find((i) => /담임교사/.test(i.title)).board, undefined); // 모집종료
+  const cbe = parseNtt(nttPage('cbe'), SITES.cbe);
+  assert.deepEqual([cbe.total, cbe.items.length], [16364, 10]);
+  const c = cbe.items[0];
+  assert.deepEqual([c.org, c.city, c.board, c.title, c.applyTo, c.dueText], ['의림여자중학교', '제천', 'A', '2027학년도 의림여자중학교 기간제 교원(일본어, 미술) 채용 공고', '2027-01-13', '마감일 원문 확인']);
+  assert.equal(cbe.items.find((i) => /전담사/.test(i.title)).board, undefined);
 });
